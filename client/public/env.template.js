@@ -1,0 +1,3 @@
+window.__ENV__ = {
+  VITE_CLIENT_BASEURL: "$VITE_CLIENT_BASEURL",
+};

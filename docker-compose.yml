@@ -1,0 +1,55 @@
+services:
+
+  # ---------- POSTGRESQL DATABASE
+  db:
+    image: postgres
+    restart: always
+    environment:
+      POSTGRES_USER: velune
+      POSTGRES_PASSWORD: velune
+    ports:
+      - "5432:5432"
+
+  # ---------- ADMINER : ADMIN POSTGRESQL
+  # adminer :
+  #   image: adminer
+  #   restart: always
+  #   ports:
+  #     - "8080:8080"
+
+  # ---------- SERVICE : SERVER / BACK END
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    ports:
+      - "3000:${PORT}" # Map host port 3000 to container port 3000 (Node.js API)
+    depends_on:
+      - db
+    volumes:
+      - ./server/uploads:/app/uploads
+    environment:
+      PORT: ${PORT}
+      MODE: ${MODE}
+      DATABASE_URL: ${DATABASE_URL}
+      CLIENT_URL: ${CLIENT_URL}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+
+  # ---------- SERVICE : FRONT END
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - server
+    environment:
+      VITE_CLIENT_BASEURL: ${VITE_CLIENT_BASEURL}
+
+# ----------- NOT NECESSARY  : DEFAULT NETWORK FOR ALL SERVICES
+networks:
+  default:
+    driver: bridge

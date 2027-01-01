@@ -1,0 +1,218 @@
+// --------------- BASE MODES / BETTER AUTH
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  items         Item[]
+  outfits       Outfit[]
+  colorimetry   Profile?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// --------------- CUSTOM STUFF
+
+// -> User Profile ( Colorimetry analysis, and more )
+
+model Profile {
+  id        String            @id @default(cuid())
+  gender    ProfileGender?
+  birthYear Int?
+  height    Int? // in cm
+  weight    Int? // in grams
+  image     String?
+  skinHex   String?
+  contrast  ProfileContrast?
+  lightness ProfileLightness?
+  undertone ProfileUndertone?
+  season    ProfileSeason?
+  subSeason ProfileSubSeason?
+  user      User              @relation(fields: [userId], references: [id])
+  userId    String            @unique
+  createdAt DateTime          @default(now())
+}
+
+enum ProfileGender {
+  Male
+  Female
+  Robot
+}
+
+enum ProfileContrast {
+  Low
+  Medium
+  High
+}
+
+enum ProfileLightness {
+  Light
+  Medium
+  Deep
+}
+
+enum ProfileUndertone {
+  Warm
+  Cool
+  Neutral
+}
+
+enum ProfileSeason {
+  Spring
+  Summer
+  Autumn
+  Winter
+}
+
+enum ProfileSubSeason {
+  Light
+  True
+  Warm
+  Soft
+  Dark
+  Bright
+}
+
+// -> clothing item, the main model component
+
+model Item {
+  id          String         @id @default(cuid())
+  name        String
+  image       String
+  description String?
+  materials   ItemMaterial[]
+  type        ItemType       @default(Other)
+  user        User?          @relation(fields: [userId], references: [id])
+  favorite    Boolean        @default(false)
+  userId      String?
+  brand       Brand          @relation(fields: [brandId], references: [id])
+  brandId     String
+  outfits     Outfit[]
+  createdAt   DateTime       @default(now())
+}
+
+enum ItemMaterial {
+  Cotton
+  Wool
+  Silk
+  Linen
+  Hemp
+  Leather
+  Synthetic
+  Polyester
+  Nylon
+  Denim
+  Other
+}
+
+enum ItemType {
+  Hat
+  Jacket
+  Shirt
+  TShirt
+  Sweater
+  Coat
+  Pants
+  Shorts
+  Shoes
+  Accessory
+  Other
+}
+
+// -> Brands of items
+
+model Brand {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  logo        String?
+  website     String?
+  createdAt   DateTime @default(now())
+  items       Item[]
+}
+
+// -> Outfits, which are juste grouping of items
+
+model Outfit {
+  id          String         @id @default(cuid())
+  name        String
+  image       String
+  description String?
+  category    OutfitCategory @default(Other)
+  items       Item[]
+  user        User           @relation(fields: [userId], references: [id])
+  favorite    Boolean        @default(false)
+  userId      String
+  createdAt   DateTime       @default(now())
+}
+
+enum OutfitCategory {
+  Casual
+  Business
+  BusinessCasual
+  Sports
+  Other
+}
